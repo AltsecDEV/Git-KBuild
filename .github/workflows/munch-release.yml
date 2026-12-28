@@ -238,7 +238,7 @@ jobs:
           # Turnedoff debug ram
           toggle_config "CONFIG_SLUB_DEBUG" "false"
           toggle_config "CONFIG_PAGE_OWNER" "false"
-          toggle_config "CONFIG_DEBUG_FS" "false"
+          toggle_config "CONFIG_DEBUG_FS" "true"
           toggle_config "CONFIG_SCHED_DEBUG" "false"
 
           # WireGuard, VLAN 802.1Q, Docker/ARM Linux (VETH, Bridge, OverlayFS)
@@ -269,40 +269,48 @@ jobs:
           cd kernel_tree
           KONA_DTS="arch/arm64/boot/dts/vendor/qcom/kona.dtsi"
 
-          # 1. Поднимаем нижний порог LPDDR5 (200/300/451 МГц -> 547 МГц) в OPP-таблицах и ddr5-map
-          sed -i -E 's/BW_OPP_ENTRY_DDR\(\s*(200|300|451),/BW_OPP_ENTRY_DDR(  547,/g' "$KONA_DTS"
-          sed -i -E 's/MHZ_TO_MBPS\(\s*(200|300|451),\s*4\)/MHZ_TO_MBPS(  547, 4)/g' "$KONA_DTS"
+          # 1. Удаляем нижние медленные ступени из OPP-таблиц (без дубликатов узлов)
+          sed -i '/BW_OPP_ENTRY_DDR(  200,/d' "$KONA_DTS"
+          sed -i '/BW_OPP_ENTRY_DDR(  300,/d' "$KONA_DTS"
+          sed -i '/BW_OPP_ENTRY_DDR(  451,/d' "$KONA_DTS"
+          sed -i '/BW_OPP_ENTRY(  150,/d' "$KONA_DTS"
+          sed -i '/BW_OPP_ENTRY(  300,/d' "$KONA_DTS"
 
-          # 2. Поднимаем нижний порог системного кэша LLCC (150/300 МГц -> 466 МГц)
-          sed -i -E 's/BW_OPP_ENTRY\(\s*(150|300),/BW_OPP_ENTRY(  466,/g' "$KONA_DTS"
-          sed -i -E 's/MHZ_TO_MBPS\(\s*(150|300),\s*16\)/MHZ_TO_MBPS(  466, 16)/g' "$KONA_DTS"
+          # 2. Перенаправляем карты задержек latmon на 547 МГц (DDR) и 466 МГц (LLCC)
+          sed -i 's/MHZ_TO_MBPS(  200, 4)/MHZ_TO_MBPS(  547, 4)/g' "$KONA_DTS"
+          sed -i 's/MHZ_TO_MBPS(  300, 4)/MHZ_TO_MBPS(  547, 4)/g' "$KONA_DTS"
+          sed -i 's/MHZ_TO_MBPS(  451, 4)/MHZ_TO_MBPS(  547, 4)/g' "$KONA_DTS"
+          sed -i 's/MHZ_TO_MBPS( 200, 4)/MHZ_TO_MBPS(  547, 4)/g' "$KONA_DTS"
+          sed -i 's/MHZ_TO_MBPS( 451, 4)/MHZ_TO_MBPS(  547, 4)/g' "$KONA_DTS"
+          sed -i 's/MHZ_TO_MBPS(  150, 16)/MHZ_TO_MBPS(  466, 16)/g' "$KONA_DTS"
+          sed -i 's/MHZ_TO_MBPS(  300, 16)/MHZ_TO_MBPS(  466, 16)/g' "$KONA_DTS"
+          sed -i 's/MHZ_TO_MBPS( 150, 16)/MHZ_TO_MBPS(  466, 16)/g' "$KONA_DTS"
+          sed -i 's/MHZ_TO_MBPS( 300, 16)/MHZ_TO_MBPS(  466, 16)/g' "$KONA_DTS"
 
-          # 3. Поднимаем нижний порог L3-кэша (300/403.2/518.4 МГц -> 614.4 МГц) для всех кластеров CPU
-          sed -i -E 's/\b(300000000|403200000|518400000)\b/614400000/g' "$KONA_DTS"
+          # 3. Поднимаем нижний порог L3-кэша (300/403.2/518.4 МГц -> 614.4 МГц)
+          sed -i 's/300000000/614400000/g; s/403200000/614400000/g; s/518400000/614400000/g' "$KONA_DTS"
 
-          # Поднимаем минимальную частоту контроллера UFS 3.1 (37.5 МГц -> 150 МГц)
-          sed -i -E 's/<37500000 300000000>/<150000000 300000000>/g' "$KONA_DTS"
+          # 4. Ускоряем отклик флеш-памяти UFS 3.1 (37.5 МГц -> 150 МГц)
+          sed -i 's/<37500000 300000000>/<150000000 300000000>/g' "$KONA_DTS"
 
-
-          # Ускоряем шины I2C/SPI (QUPv3) для мгновенного отклика тачскрина
+          # 5. Ускоряем шины I2C/SPI (QUPv3) для мгновенного отклика тачскрина
           QUP_DTS="arch/arm64/boot/dts/vendor/qcom/kona-qupv3.dtsi"
           if [ -f "$QUP_DTS" ]; then
-            sed -i -E 's/qcom,clk-freq-out = <400000>;/qcom,clk-freq-out = <1000000>;/g' "$QUP_DTS"
+            sed -i 's/qcom,clk-freq-out = <400000>;/qcom,clk-freq-out = <1000000>;/g' "$QUP_DTS"
             echo "[+] Boosted QUPv3 I2C/SPI clock to 1 MHz in $QUP_DTS"
           fi
 
-          # Проверяем и поднимаем верхнюю ступень GPU Adreno 650 до 800 МГц (регулируется в Kernel Manager)
+          # 6. Поднимаем верхнюю ступень GPU Adreno 650 до 800 МГц
           for GPU_DTS in arch/arm64/boot/dts/vendor/qcom/kona-gpu.dtsi arch/arm64/boot/dts/vendor/qcom/kona-v2-gpu.dtsi; do
             if [ -f "$GPU_DTS" ]; then
-              sed -i -E 's/qcom,gpu-freq = <670000000>;/qcom,gpu-freq = <800000000>;/g' "$GPU_DTS"
-              sed -i -E 's/qcom,gpu-freq = <683000000>;/qcom,gpu-freq = <800000000>;/g' "$GPU_DTS"
+              sed -i 's/qcom,gpu-freq = <670000000>;/qcom,gpu-freq = <800000000>;/g' "$GPU_DTS"
+              sed -i 's/qcom,gpu-freq = <683000000>;/qcom,gpu-freq = <800000000>;/g' "$GPU_DTS"
               echo "[+] Updated max GPU freq to 800 MHz in $GPU_DTS"
             fi
           done
 
-
-
           echo "[+] DDR, LLCC and L3 cache floors boosted cleanly!"
+
 
           
       - name: Apply Modifications (if modified build)
