@@ -223,6 +223,34 @@ jobs:
           toggle_config "CONFIG_IP_NF_TARGET_TTL" "true"
           echo "================================="
 
+
+          echo "==== Applying RAM, ZRAM (ZSTD) & Container/Net Optimizations ===="
+          # ZRAM ZSTD & MGLRU
+          toggle_config "CONFIG_ZRAM" "true"
+          toggle_config "CONFIG_ZSTD_COMPRESS" "true"
+          toggle_config "CONFIG_ZSTD_DECOMPRESS" "true"
+          toggle_config "CONFIG_CRYPTO_ZSTD" "true"
+          toggle_config "CONFIG_ZRAM_DEF_COMP_ZSTD" "true"
+          toggle_config "CONFIG_LRU_GEN" "true"
+          toggle_config "CONFIG_LRU_GEN_ENABLED" "true"
+          toggle_config "CONFIG_RW_SWAPPINESS" "true"
+
+          # Turnedoff debug ram
+          toggle_config "CONFIG_SLUB_DEBUG" "false"
+          toggle_config "CONFIG_PAGE_OWNER" "false"
+          toggle_config "CONFIG_DEBUG_FS" "false"
+          toggle_config "CONFIG_SCHED_DEBUG" "false"
+
+          # WireGuard, VLAN 802.1Q, Docker/ARM Linux (VETH, Bridge, OverlayFS)
+          toggle_config "CONFIG_WIREGUARD" "true"
+          toggle_config "CONFIG_VLAN_8021Q" "true"
+          toggle_config "CONFIG_BRIDGE" "true"
+          toggle_config "CONFIG_VETH" "true"
+          toggle_config "CONFIG_OVERLAY_FS" "true"
+          toggle_config "CONFIG_MACVLAN" "true"
+          toggle_config "CONFIG_DVB_USB_RTL28XXU" "true"
+
+          
       - name: Apply Modifications (if modified build)
         if: matrix.kernel == 2
         run: |
