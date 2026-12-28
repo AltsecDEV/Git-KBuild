@@ -250,6 +250,25 @@ jobs:
           toggle_config "CONFIG_MACVLAN" "true"
           toggle_config "CONFIG_DVB_USB_RTL28XXU" "true"
 
+
+      - name: Boost DDR, LLCC & L3 Minimum Frequencies
+        run: |
+          cd kernel_tree
+          KONA_DTS="arch/arm64/boot/dts/vendor/qcom/kona.dtsi"
+
+          # 1. Поднимаем нижний порог LPDDR5 (200/300/451 МГц -> 547 МГц) в OPP-таблицах и ddr5-map
+          sed -i -E 's/BW_OPP_ENTRY_DDR\(\s*(200|300|451),/BW_OPP_ENTRY_DDR(  547,/g' "$KONA_DTS"
+          sed -i -E 's/MHZ_TO_MBPS\(\s*(200|300|451),\s*4\)/MHZ_TO_MBPS(  547, 4)/g' "$KONA_DTS"
+
+          # 2. Поднимаем нижний порог системного кэша LLCC (150/300 МГц -> 466 МГц)
+          sed -i -E 's/BW_OPP_ENTRY\(\s*(150|300),/BW_OPP_ENTRY(  466,/g' "$KONA_DTS"
+          sed -i -E 's/MHZ_TO_MBPS\(\s*(150|300),\s*16\)/MHZ_TO_MBPS(  466, 16)/g' "$KONA_DTS"
+
+          # 3. Поднимаем нижний порог L3-кэша (300/403.2/518.4 МГц -> 614.4 МГц) для всех кластеров CPU
+          sed -i -E 's/\b(300000000|403200000|518400000)\b/614400000/g' "$KONA_DTS"
+
+          echo "[+] DDR, LLCC and L3 cache floors boosted cleanly!"
+
           
       - name: Apply Modifications (if modified build)
         if: matrix.kernel == 2
