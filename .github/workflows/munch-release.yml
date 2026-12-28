@@ -10,7 +10,7 @@ on:
         required: true
       KERNEL_TREE_BRANCH_1:
         description: 'Kernel Tree Branch 1'
-        default: 'freesia'
+        default: 'stable'
         required: true
       CODENAME:
         description: 'Codename (do not change)'
@@ -22,7 +22,7 @@ on:
         required: false
       CUSTOM_SED:
         description: 'Custom Kernel Version'
-        default: '-FakeDreamer'
+        default: '-ModBasedFromFakeDreamer'
         required: false
       COMPILER:
         description: 'Choose compiler'
@@ -42,7 +42,7 @@ on:
           - stock
           - W-variant
           - oplus-variant
-        default: stock
+        default: W-variant
       LTO_CHOICE:
         required: true
         type: choice
