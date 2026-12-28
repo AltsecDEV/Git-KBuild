@@ -238,8 +238,7 @@ jobs:
           # Turnedoff debug ram
           toggle_config "CONFIG_SLUB_DEBUG" "false"
           toggle_config "CONFIG_PAGE_OWNER" "false"
-          toggle_config "CONFIG_DEBUG_FS" "true"
-          toggle_config "CONFIG_SCHED_DEBUG" "false"
+
 
           # WireGuard, VLAN 802.1Q, Docker/ARM Linux (VETH, Bridge, OverlayFS)
           toggle_config "CONFIG_WIREGUARD" "true"
