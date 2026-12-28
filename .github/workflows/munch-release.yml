@@ -250,6 +250,19 @@ jobs:
           toggle_config "CONFIG_MACVLAN" "true"
           toggle_config "CONFIG_DVB_USB_RTL28XXU" "true"
 
+          # Эмуляция загрузочной USB-флешки и клавиатуры (DriveDroid / USB Gadget HID)
+          toggle_config "CONFIG_USB_CONFIGFS_F_HID" "true"
+          toggle_config "CONFIG_USB_CONFIGFS_F_MASS_STORAGE" "true"
+          toggle_config "CONFIG_USB_F_HID" "true"
+          toggle_config "CONFIG_USB_F_MASS_STORAGE" "true"
+
+          # Таймер ядра 1000 Гц для минимальной задержки ввода и планировщика
+          toggle_config "CONFIG_HZ_250" "false"
+          toggle_config "CONFIG_HZ_300" "false"
+          toggle_config "CONFIG_HZ_1000" "true"
+
+
+      
 
       - name: Boost DDR, LLCC & L3 Minimum Frequencies
         run: |
@@ -266,6 +279,28 @@ jobs:
 
           # 3. Поднимаем нижний порог L3-кэша (300/403.2/518.4 МГц -> 614.4 МГц) для всех кластеров CPU
           sed -i -E 's/\b(300000000|403200000|518400000)\b/614400000/g' "$KONA_DTS"
+
+          # Поднимаем минимальную частоту контроллера UFS 3.1 (37.5 МГц -> 150 МГц)
+          sed -i -E 's/<37500000 300000000>/<150000000 300000000>/g' "$KONA_DTS"
+
+
+          # Ускоряем шины I2C/SPI (QUPv3) для мгновенного отклика тачскрина
+          QUP_DTS="arch/arm64/boot/dts/vendor/qcom/kona-qupv3.dtsi"
+          if [ -f "$QUP_DTS" ]; then
+            sed -i -E 's/qcom,clk-freq-out = <400000>;/qcom,clk-freq-out = <1000000>;/g' "$QUP_DTS"
+            echo "[+] Boosted QUPv3 I2C/SPI clock to 1 MHz in $QUP_DTS"
+          fi
+
+          # Проверяем и поднимаем верхнюю ступень GPU Adreno 650 до 800 МГц (регулируется в Kernel Manager)
+          for GPU_DTS in arch/arm64/boot/dts/vendor/qcom/kona-gpu.dtsi arch/arm64/boot/dts/vendor/qcom/kona-v2-gpu.dtsi; do
+            if [ -f "$GPU_DTS" ]; then
+              sed -i -E 's/qcom,gpu-freq = <670000000>;/qcom,gpu-freq = <800000000>;/g' "$GPU_DTS"
+              sed -i -E 's/qcom,gpu-freq = <683000000>;/qcom,gpu-freq = <800000000>;/g' "$GPU_DTS"
+              echo "[+] Updated max GPU freq to 800 MHz in $GPU_DTS"
+            fi
+          done
+
+
 
           echo "[+] DDR, LLCC and L3 cache floors boosted cleanly!"
 
